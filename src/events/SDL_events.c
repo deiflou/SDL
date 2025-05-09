@@ -770,8 +770,8 @@ int SDL_GetEventDescription(const SDL_Event *event, char *buf, int buflen)
 #undef PRINT_PTOUCH_EVENT
 
 #define PRINT_PPROXIMITY_EVENT(event)                                                                             \
-    (void)SDL_snprintf(details, sizeof(details), " (timestamp=%u windowid=%u which=%u)", \
-                       (uint)event->pproximity.timestamp, (uint)event->pproximity.windowID, (uint)event->pproximity.which);
+    (void)SDL_snprintf(details, sizeof(details), " (timestamp=%u which=%u)", \
+                       (uint)event->pproximity.timestamp, (uint)event->pproximity.which);
         SDL_EVENT_CASE(SDL_EVENT_PEN_PROXIMITY_IN)
         PRINT_PPROXIMITY_EVENT(event);
         break;
@@ -790,6 +790,15 @@ int SDL_GetEventDescription(const SDL_Event *event, char *buf, int buflen)
         (void)SDL_snprintf(details, sizeof(details), " (timestamp=%u windowid=%u which=%u pen_state=%u x=%g y=%g)",
                            (uint)event->pmotion.timestamp, (uint)event->pmotion.windowID, (uint)event->pmotion.which, (uint)event->pmotion.pen_state, event->pmotion.x, event->pmotion.y);
         break;
+
+#define PRINT_PDEVICE_EVENT(event) (void)SDL_snprintf(details, sizeof(details), " (timestamp=%u which=%u)", (uint)event->pdevice.timestamp, (uint)event->pdevice.which)
+        SDL_EVENT_CASE(SDL_EVENT_PEN_ADDED)
+        PRINT_PDEVICE_EVENT(event);
+        break;
+        SDL_EVENT_CASE(SDL_EVENT_PEN_REMOVED)
+        PRINT_PDEVICE_EVENT(event);
+        break;
+#undef PRINT_PDEVICE_EVENT
 
 #define PRINT_PBUTTON_EVENT(event)                                                                                                               \
     (void)SDL_snprintf(details, sizeof(details), " (timestamp=%u windowid=%u which=%u pen_state=%u x=%g y=%g button=%u state=%s)", \

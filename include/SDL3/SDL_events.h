@@ -235,14 +235,16 @@ typedef enum SDL_EventType
     SDL_EVENT_SENSOR_UPDATE = 0x1200,     /**< A sensor was updated */
 
     /* Pressure-sensitive pen events */
-    SDL_EVENT_PEN_PROXIMITY_IN = 0x1300,  /**< Pressure-sensitive pen has become available */
-    SDL_EVENT_PEN_PROXIMITY_OUT,          /**< Pressure-sensitive pen has become unavailable */
+    SDL_EVENT_PEN_PROXIMITY_IN = 0x1300,  /**< Pressure-sensitive pen has entered tablet proximity */
+    SDL_EVENT_PEN_PROXIMITY_OUT,          /**< Pressure-sensitive pen has exited tablet proximity */
     SDL_EVENT_PEN_DOWN,                   /**< Pressure-sensitive pen touched drawing surface */
     SDL_EVENT_PEN_UP,                     /**< Pressure-sensitive pen stopped touching drawing surface */
     SDL_EVENT_PEN_BUTTON_DOWN,            /**< Pressure-sensitive pen button pressed */
     SDL_EVENT_PEN_BUTTON_UP,              /**< Pressure-sensitive pen button released */
     SDL_EVENT_PEN_MOTION,                 /**< Pressure-sensitive pen is moving on the tablet */
     SDL_EVENT_PEN_AXIS,                   /**< Pressure-sensitive pen angle/pressure/etc changed */
+    SDL_EVENT_PEN_ADDED,                  /**< Pressure-sensitive pen has been inserted into the system */
+    SDL_EVENT_PEN_REMOVED,                /**< Pressure-sensitive pen has been removed */
 
     /* Camera hotplug events */
     SDL_EVENT_CAMERA_DEVICE_ADDED = 0x1400,  /**< A new camera device is available */
@@ -781,6 +783,24 @@ typedef struct SDL_TouchFingerEvent
 } SDL_TouchFingerEvent;
 
 /**
+ * Pressure-sensitive pen device event structure (event.pdevice.*)
+  *
+ * \since This struct is available since SDL 3.2.0.
+ */
+typedef struct SDL_PenDeviceEvent
+{
+    SDL_EventType type; /**< SDL_EVENT_PEN_ADDED or SDL_EVENT_PEN_REMOVED */
+    Uint32 reserved;
+    Uint64 timestamp;   /**< In nanoseconds, populated using SDL_GetTicksNS() */
+    SDL_PenID which;    /**< The mouse instance id */
+} SDL_PenDeviceEvent;
+
+/**
++ * Pressure-sensitive pen proximity event structure (event.pproximity.*)
++ *
++ * When a pen is close enough to a tablet, SDL will send an SDL_EVENT_PEN_PROXIMITY_IN
++ * event with the pen's ID. When the pen goes far enough so that the tablet cannot
++ * detect it, an SDL_EVENT_PEN_PROXIMITY_IN event is sent with the pen's ID.
  * Pressure-sensitive pen proximity event structure (event.pproximity.*)
  *
  * When a pen becomes visible to the system (it is close enough to a tablet,
@@ -800,8 +820,7 @@ typedef struct SDL_PenProximityEvent
     SDL_EventType type; /**< SDL_EVENT_PEN_PROXIMITY_IN or SDL_EVENT_PEN_PROXIMITY_OUT */
     Uint32 reserved;
     Uint64 timestamp;   /**< In nanoseconds, populated using SDL_GetTicksNS() */
-    SDL_WindowID windowID; /**< The window with pen focus, if any */
-    SDL_PenID which;        /**< The pen instance id */
+    SDL_PenID which;    /**< The pen instance id */
 } SDL_PenProximityEvent;
 
 /**
@@ -1022,6 +1041,7 @@ typedef union SDL_Event
     SDL_PenMotionEvent pmotion;             /**< Pen motion event data */
     SDL_PenButtonEvent pbutton;             /**< Pen button event data */
     SDL_PenAxisEvent paxis;                 /**< Pen axis event data */
+    SDL_PenDeviceEvent pdevice;             /**< Pen device change event data */
     SDL_RenderEvent render;                 /**< Render event data */
     SDL_DropEvent drop;                     /**< Drag and drop event data */
     SDL_ClipboardEvent clipboard;           /**< Clipboard event data */

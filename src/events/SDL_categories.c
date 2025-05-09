@@ -176,6 +176,10 @@ SDL_EventCategory SDL_GetEventCategory(Uint32 type)
     case SDL_EVENT_PEN_AXIS:
         return SDL_EVENTCATEGORY_PAXIS;
 
+    case SDL_EVENT_PEN_ADDED:
+    case SDL_EVENT_PEN_REMOVED:
+        return SDL_EVENTCATEGORY_PDEVICE;
+
     case SDL_EVENT_CAMERA_DEVICE_ADDED:
     case SDL_EVENT_CAMERA_DEVICE_REMOVED:
     case SDL_EVENT_CAMERA_DEVICE_APPROVED:
@@ -218,9 +222,6 @@ SDL_Window *SDL_GetWindowFromEvent(const SDL_Event *event)
         break;
     case SDL_EVENTCATEGORY_TFINGER:
         windowID = event->tfinger.windowID;
-        break;
-    case SDL_EVENTCATEGORY_PPROXIMITY:
-        windowID = event->pproximity.windowID;
         break;
     case SDL_EVENTCATEGORY_PTOUCH:
         windowID = event->ptouch.windowID;

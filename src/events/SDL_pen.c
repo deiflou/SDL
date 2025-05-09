@@ -247,12 +247,12 @@ SDL_PenID SDL_AddPenDevice(Uint64 timestamp, const char *name, const SDL_PenInfo
         SDL_free(namecpy);
     }
 
-    if (result && SDL_EventEnabled(SDL_EVENT_PEN_PROXIMITY_IN)) {
+    if (result && SDL_EventEnabled(SDL_EVENT_PEN_ADDED)) {
         SDL_Event event;
         SDL_zero(event);
-        event.pproximity.type = SDL_EVENT_PEN_PROXIMITY_IN;
-        event.pproximity.timestamp = timestamp;
-        event.pproximity.which = result;
+        event.pdevice.type = SDL_EVENT_PEN_ADDED;
+        event.pdevice.timestamp = timestamp;
+        event.pdevice.which = result;
         SDL_PushEvent(&event);
     }
 
@@ -291,12 +291,12 @@ void SDL_RemovePenDevice(Uint64 timestamp, SDL_PenID instance_id)
     }
     SDL_UnlockRWLock(pen_device_rwlock);
 
-    if (pen && SDL_EventEnabled(SDL_EVENT_PEN_PROXIMITY_OUT)) {
+    if (pen && SDL_EventEnabled(SDL_EVENT_PEN_REMOVED)) {
         SDL_Event event;
         SDL_zero(event);
-        event.pproximity.type = SDL_EVENT_PEN_PROXIMITY_OUT;
-        event.pproximity.timestamp = timestamp;
-        event.pproximity.which = instance_id;
+        event.pdevice.type = SDL_EVENT_PEN_REMOVED;
+        event.pdevice.timestamp = timestamp;
+        event.pdevice.which = instance_id;
         SDL_PushEvent(&event);
     }
 }
@@ -581,6 +581,53 @@ void SDL_SendPenButton(Uint64 timestamp, SDL_PenID instance_id, SDL_Window *wind
                 }
             }
         }
+    }
+}
+
+void SDL_SendPenProximity(Uint64 timestamp, SDL_PenID instance_id, bool in)
+{
+    bool send_event = false;
+    SDL_PenInputFlags input_state = 0;
+
+    // note that this locks for _reading_ because the lock protects the
+    // pen_devices array from being reallocated from under us, not the data in it;
+    // we assume only one thread (in the backend) is modifying an individual pen at
+    // a time, so it can update input state cleanly here.
+    SDL_LockRWLockForReading(pen_device_rwlock);
+    SDL_Pen *pen = FindPenByInstanceId(instance_id);
+    if (pen) {
+        input_state = pen->input_state;
+        const bool in_proximity = ((input_state & SDL_PEN_INPUT_IN_PROXIMITY) != 0);
+        if (in_proximity != in) {
+            if (in) {
+                input_state |= SDL_PEN_INPUT_IN_PROXIMITY;
+            } else {
+                input_state &= ~SDL_PEN_INPUT_IN_PROXIMITY;
+            }
+            send_event = true;
+            pen->input_state = input_state;  // we could do an SDL_SetAtomicInt here if we run into trouble...
+        }
+    }
+    SDL_UnlockRWLock(pen_device_rwlock);
+
+    if (!send_event) {
+        return;
+    }
+
+    if (in && SDL_EventEnabled(SDL_EVENT_PEN_PROXIMITY_IN)) {
+        SDL_Event event;
+        SDL_zero(event);
+        event.pproximity.type = SDL_EVENT_PEN_PROXIMITY_IN;
+        event.pproximity.timestamp = timestamp;
+        event.pproximity.which = instance_id;
+        SDL_PushEvent(&event);
+    } else if (!in && SDL_EventEnabled(SDL_EVENT_PEN_PROXIMITY_OUT)) {
+        SDL_Event event;
+        SDL_zero(event);
+        event.pproximity.type = SDL_EVENT_PEN_PROXIMITY_OUT;
+        event.pproximity.timestamp = timestamp;
+        event.pproximity.which = instance_id;
+        SDL_PushEvent(&event);
     }
 }
 

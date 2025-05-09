@@ -21,6 +21,7 @@ static float previous_touch_x = -1.0f;
 static float previous_touch_y = -1.0f;
 static float tilt_x = 0.0f;
 static float tilt_y = 0.0f;
+static bool in_proximity = false;
 
 /* This function runs once at startup. */
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
@@ -69,7 +70,15 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 
     /* There are several events that track the specific stages of pen activity,
        but we're only going to look for motion and pressure, for simplicity. */
-    if (event->type == SDL_EVENT_PEN_MOTION) {
+    if (event->type == SDL_EVENT_PEN_ADDED) {
+        SDL_Log("Pen added (id: %u)", event->pdevice.which);
+    } else if (event->type == SDL_EVENT_PEN_REMOVED) {
+        SDL_Log("Pen removed (id: %u)", event->pdevice.which);
+    } else if (event->type == SDL_EVENT_PEN_PROXIMITY_IN) {
+        in_proximity = true;
+    } else if (event->type == SDL_EVENT_PEN_PROXIMITY_OUT) {
+        in_proximity = false;
+    } else if (event->type == SDL_EVENT_PEN_MOTION) {
         /* you can check for when the pen is touching, but if pressure > 0.0f, it's definitely touching! */
         if (pressure > 0.0f) {
             if (previous_touch_x >= 0.0f) {  /* only draw if we're moving while touching */
@@ -106,7 +115,8 @@ SDL_AppResult SDL_AppIterate(void *appstate)
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, SDL_ALPHA_OPAQUE);
     SDL_RenderClear(renderer);  /* just in case. */
     SDL_RenderTexture(renderer, render_target, NULL, NULL);
-    SDL_snprintf(debug_text, sizeof(debug_text), "Tilt: %f %f", tilt_x, tilt_y);
+    SDL_snprintf(debug_text, sizeof(debug_text), "Tilt: %f %f, Is in proximity: %s", tilt_x, tilt_y, in_proximity ? "yes" : "no");
+    SDL_RenderDebugText(renderer, 0, 8, debug_text);
     SDL_RenderDebugText(renderer, 0, 8, debug_text);
     SDL_RenderPresent(renderer);
     return SDL_APP_CONTINUE;  /* carry on with the program! */

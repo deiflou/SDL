@@ -167,6 +167,18 @@ static bool X11_XInput2PenWacomDeviceID(SDL_VideoDevice *_this, int deviceid, Ui
     return false;
 }
 
+// Check if a Wacom device is in proximity of the tablet
+static bool X11_XInput2PenIsInProximity(SDL_VideoDevice *_this, int deviceid, bool *in_proximity)
+{
+    SDL_VideoData *data = _this->internal;
+    Sint32 serial_id_buf[5];
+    if (X11_XInput2PenGetIntProperty(_this, deviceid, data->atoms.pen_atom_wacom_serial_ids, serial_id_buf, 5) == 5) {
+        *in_proximity = serial_id_buf[4] != 0 || serial_id_buf[3] != 0;
+        return true;
+    }
+    return false;
+}
+
 
 typedef struct FindPenByDeviceIDData
 {
@@ -278,6 +290,11 @@ static X11_PenHandle *X11_MaybeAddPen(SDL_VideoDevice *_this, const XIDeviceInfo
         return NULL;
     }
 
+    bool in_proximity = false;
+    if (X11_XInput2PenIsInProximity(_this, dev->deviceid, &in_proximity) && in_proximity) {
+        SDL_SendPenProximity(0, handle->pen, true);
+    }
+
     return handle;
 }
 
@@ -301,6 +318,15 @@ void X11_RemovePenByDeviceID(int deviceid)
     if (handle) {
         SDL_RemovePenDevice(0, handle->pen);
         SDL_free(handle);
+    }
+}
+
+void X11_NotifyPenProximityChange(SDL_VideoDevice *_this, int deviceid)
+{
+    bool in_proximity;
+    X11_PenHandle *pen = X11_FindPenByDeviceID(deviceid);
+    if (pen && X11_XInput2PenIsInProximity(_this, deviceid, &in_proximity)) {
+        SDL_SendPenProximity(0, pen->pen, in_proximity);
     }
 }
 
